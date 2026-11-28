@@ -1,0 +1,720 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIPILAH · Layanan Pilah Sampah</title>
+<meta name="description" content="SIPILAH: portal layanan informasi pemilahan sampah rumah tangga dengan deteksi jenis sampah berbasis AI (YOLOv11). Prototipe penelitian.">
+<meta name="theme-color" content="#0b3d6e">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 3 58 12v20c0 15-11 25-26 29C17 57 6 47 6 32V12z' fill='%230b3d6e'/%3E%3Cpath d='M32 15c9 6 13 13 9 22-3 6-9 8-9 8s-6-2-9-8c-4-9 0-16 9-22z' fill='%2322c55e'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#0b3d6e;--navy-2:#0f4c88;--hijau:#15803d;--hijau-muda:#dcfce7;--emas:#f2b705;
+  --teks:#0f172a;--abu:#475569;--abu-2:#64748b;--garis:#e2e8f0;--latar:#f6f8fb;--kartu:#ffffff;
+  --radius:18px;--bayang:0 10px 30px -18px rgba(15,23,42,.35);--fs:16px;
+}
+:root[data-kontras="tinggi"]{--navy:#000;--navy-2:#000;--hijau:#005a00;--teks:#000;--abu:#111;--abu-2:#222;--garis:#000;--latar:#fff;}
+*{box-sizing:border-box}
+html{font-size:var(--fs);scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:var(--teks);background:var(--latar);line-height:1.6}
+a{color:var(--navy-2)}
+img{max-width:100%}
+.wadah{width:min(1180px,100% - 32px);margin-inline:auto}
+.sr{position:absolute;left:-9999px}
+:focus-visible{outline:3px solid var(--emas);outline-offset:2px;border-radius:6px}
+.lewati{position:absolute;left:-9999px;top:8px;background:var(--emas);color:#000;padding:8px 14px;border-radius:8px;z-index:100;font-weight:700}
+.lewati:focus{left:16px}
+
+/* ---------- bilah atas ---------- */
+.bilah{background:#072a4c;color:#dbe7f5;font-size:.8rem}
+.bilah .wadah{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0;flex-wrap:wrap}
+.bilah .info{display:flex;align-items:center;gap:8px}
+.bendera{width:22px;height:14px;border-radius:2px;background:linear-gradient(#e11d2b 50%,#fff 50%);box-shadow:0 0 0 1px rgba(255,255,255,.3)}
+.akses{display:flex;gap:6px;align-items:center}
+.akses button{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:3px 9px;font:inherit;font-weight:700;cursor:pointer}
+.akses button:hover,.akses button[aria-pressed="true"]{background:var(--emas);color:#000;border-color:var(--emas)}
+
+/* ---------- kepala ---------- */
+header.kepala{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--garis)}
+header.kepala .wadah{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:74px}
+.merek{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--teks)}
+.merek svg{width:46px;height:46px;flex:none}
+.merek b{display:block;font-size:1.25rem;font-weight:800;letter-spacing:.04em;color:var(--navy);line-height:1.1}
+.merek small{display:block;font-size:.74rem;color:var(--abu-2);font-weight:600;line-height:1.3}
+nav.menu ul{display:flex;gap:4px;list-style:none;margin:0;padding:0}
+nav.menu a{display:block;padding:9px 12px;border-radius:10px;text-decoration:none;color:var(--teks);font-weight:600;font-size:.92rem}
+nav.menu a:hover,nav.menu a.aktif{background:#eef4fb;color:var(--navy-2)}
+nav.menu a.tombol-menu{background:var(--hijau);color:#fff}
+nav.menu a.tombol-menu:hover{background:#166534;color:#fff}
+.hamburger{display:none;background:none;border:1px solid var(--garis);border-radius:10px;width:44px;height:44px;cursor:pointer}
+.hamburger span{display:block;width:20px;height:2px;background:var(--navy);margin:4px auto;transition:.3s}
+.hamburger[aria-expanded="true"] span:nth-child(1){transform:translateY(6px) rotate(45deg)}
+.hamburger[aria-expanded="true"] span:nth-child(2){opacity:0}
+.hamburger[aria-expanded="true"] span:nth-child(3){transform:translateY(-6px) rotate(-45deg)}
+
+/* ---------- hero ---------- */
+.hero{position:relative;overflow:hidden;color:#fff;background:linear-gradient(125deg,#072a4c 0%,#0b3d6e 45%,#0f5132 100%)}
+.hero::before{content:"";position:absolute;inset:0;background:
+  radial-gradient(600px 300px at 85% 10%,rgba(34,197,94,.35),transparent 60%),
+  radial-gradient(500px 300px at 10% 110%,rgba(242,183,5,.18),transparent 60%);}
+.hero .pola{position:absolute;inset:0;opacity:.07;background-image:radial-gradient(#fff 1px,transparent 1px);background-size:22px 22px}
+.hero .wadah{position:relative;display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center;padding:64px 0 72px}
+.lencana{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);padding:6px 12px;border-radius:999px;font-size:.8rem;font-weight:700}
+.lencana i{width:8px;height:8px;border-radius:50%;background:#4ade80;animation:denyut 1.8s infinite}
+@keyframes denyut{0%{box-shadow:0 0 0 0 rgba(74,222,128,.8)}70%{box-shadow:0 0 0 10px rgba(74,222,128,0)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}
+.hero h1{font-size:clamp(1.9rem,4.4vw,3.2rem);line-height:1.12;margin:16px 0 14px;font-weight:800;letter-spacing:-.02em}
+.hero h1 span{color:#86efac}
+.hero p.lead{font-size:clamp(1rem,1.6vw,1.15rem);opacity:.9;max-width:600px;margin:0 0 26px}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:13px 20px;border-radius:12px;font-weight:700;text-decoration:none;border:2px solid transparent;cursor:pointer;font:inherit;font-weight:700;transition:transform .2s,box-shadow .2s,background .2s}
+.btn:hover{transform:translateY(-2px)}
+.btn-emas{background:var(--emas);color:#1f1300;box-shadow:0 10px 24px -10px rgba(242,183,5,.8)}
+.btn-garis{border-color:rgba(255,255,255,.55);color:#fff}
+.btn-garis:hover{background:rgba(255,255,255,.1)}
+.btn-navy{background:var(--navy);color:#fff}
+.btn-hijau{background:var(--hijau);color:#fff}
+.btn-putih{background:#fff;color:var(--navy);border-color:var(--garis)}
+.angka{display:flex;gap:28px;flex-wrap:wrap;margin-top:34px}
+.angka div b{display:block;font-size:1.7rem;font-weight:800}
+.angka div small{opacity:.8;font-size:.82rem}
+.panel-hero{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);border-radius:24px;padding:22px;backdrop-filter:blur(6px);animation:naik .8s ease both .2s}
+.panel-hero h2{margin:0 0 4px;font-size:1.05rem}
+.panel-hero p{margin:0 0 14px;font-size:.88rem;opacity:.8}
+.cepat{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cepat a{display:flex;flex-direction:column;gap:6px;background:#fff;color:var(--teks);text-decoration:none;border-radius:16px;padding:14px;font-weight:700;font-size:.9rem;transition:transform .2s,box-shadow .2s}
+.cepat a:hover{transform:translateY(-3px);box-shadow:0 14px 26px -14px rgba(0,0,0,.6)}
+.cepat a span{font-size:1.5rem}
+.cepat a small{color:var(--abu-2);font-weight:500;font-size:.76rem;line-height:1.35}
+@keyframes naik{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+
+/* ---------- pengumuman ---------- */
+.pengumuman{background:#fff8e1;border-bottom:1px solid #fde68a}
+.pengumuman .wadah{display:flex;gap:12px;align-items:center;padding:10px 0;font-size:.88rem}
+.pengumuman b{background:var(--emas);color:#000;padding:2px 10px;border-radius:999px;font-size:.75rem;white-space:nowrap}
+
+/* ---------- bagian umum ---------- */
+section{padding:72px 0}
+section.putih{background:#fff}
+.kepala-bagian{max-width:720px;margin-bottom:34px}
+.kepala-bagian .sub{color:var(--hijau);font-weight:800;font-size:.8rem;letter-spacing:.12em;text-transform:uppercase}
+.kepala-bagian h2{font-size:clamp(1.5rem,3vw,2.1rem);margin:6px 0 10px;line-height:1.2;color:var(--navy)}
+.kepala-bagian p{color:var(--abu);margin:0}
+.muncul{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s ease}
+.muncul.tampil{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}.muncul{opacity:1;transform:none}}
+
+/* ---------- layanan ---------- */
+.grid-layanan{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
+.layanan{background:var(--kartu);border:1px solid var(--garis);border-radius:var(--radius);padding:22px;text-decoration:none;color:var(--teks);position:relative;overflow:hidden;transition:transform .25s,box-shadow .25s,border-color .25s}
+.layanan::after{content:"";position:absolute;left:0;top:0;height:4px;width:0;background:linear-gradient(90deg,var(--hijau),var(--emas));transition:width .35s}
+.layanan:hover{transform:translateY(-5px);box-shadow:var(--bayang);border-color:#bfdbfe}
+.layanan:hover::after{width:100%}
+.layanan .ik{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:1.6rem;background:#eef4fb;margin-bottom:14px}
+.layanan h3{margin:0 0 6px;font-size:1.08rem;color:var(--navy)}
+.layanan p{margin:0;color:var(--abu);font-size:.92rem}
+.layanan .lanjut{display:inline-block;margin-top:12px;font-weight:700;font-size:.88rem;color:var(--hijau)}
+
+/* ---------- langkah ---------- */
+.langkah{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;counter-reset:l}
+.langkah li{list-style:none;background:#fff;border:1px solid var(--garis);border-radius:var(--radius);padding:20px;position:relative}
+.langkah li::before{counter-increment:l;content:counter(l);display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--navy);color:#fff;font-weight:800;margin-bottom:10px}
+.langkah b{display:block;color:var(--navy)}
+.langkah span{color:var(--abu);font-size:.9rem}
+.langkah{padding:0;margin:0 0 26px}
+
+/* ---------- deteksi AI ---------- */
+.bingkai-ai{background:#fff;border:1px solid var(--garis);border-radius:24px;overflow:hidden;box-shadow:var(--bayang)}
+.bingkai-ai .atas{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 18px;background:#f1f5f9;border-bottom:1px solid var(--garis)}
+.titik3{display:flex;gap:6px}.titik3 i{width:11px;height:11px;border-radius:50%;background:#f87171}.titik3 i:nth-child(2){background:#fbbf24}.titik3 i:nth-child(3){background:#4ade80}
+.alamat{flex:1;min-width:160px;background:#fff;border:1px solid var(--garis);border-radius:999px;padding:5px 14px;font-size:.82rem;color:var(--abu-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.layar-ai{position:relative;height:min(78vh,820px);background:linear-gradient(160deg,#f0fdf4,#eff6ff)}
+.layar-ai iframe{width:100%;height:100%;border:0;display:block}
+.sampul{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px}
+.sampul .ikon-besar{font-size:3.4rem;animation:mengambang 4s ease-in-out infinite}
+@keyframes mengambang{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.sampul h3{margin:8px 0 6px;color:var(--navy);font-size:1.3rem}
+.sampul p{color:var(--abu);max-width:460px;margin:0 auto 18px}
+.catatan{font-size:.85rem;color:var(--abu-2);margin-top:12px}
+
+/* ---------- panduan pilah ---------- */
+.tab-pilah{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.tab-pilah button{border:1px solid var(--garis);background:#fff;border-radius:999px;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer;color:var(--abu)}
+.tab-pilah button[aria-selected="true"]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.grid-pilah{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.pilah{background:#fff;border:1px solid var(--garis);border-radius:var(--radius);padding:18px;border-top:5px solid var(--w);animation:naik .5s ease both}
+.pilah .atas{display:flex;gap:12px;align-items:center}
+.pilah .em{font-size:1.8rem;width:50px;height:50px;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--w) 14%,#fff)}
+.pilah h3{margin:0;font-size:1rem}
+.pilah small{color:var(--abu-2)}
+.pilah .tag{display:inline-block;margin:10px 0 6px;font-size:.74rem;font-weight:800;padding:3px 10px;border-radius:999px;color:var(--w);background:color-mix(in srgb,var(--w) 12%,#fff)}
+.pilah p{margin:0;font-size:.9rem;color:var(--abu)}
+
+/* ---------- kuis ---------- */
+.kuis{background:#fff;border:1px solid var(--garis);border-radius:24px;padding:26px;box-shadow:var(--bayang);max-width:760px;margin:auto;text-align:center}
+.kuis .progres{height:8px;background:#f1f5f9;border-radius:999px;overflow:hidden;margin-bottom:18px}
+.kuis .progres i{display:block;height:100%;background:linear-gradient(90deg,var(--hijau),var(--emas));width:0;transition:width .4s}
+.kuis .benda{font-size:4rem;margin:6px 0;animation:mengambang 3s ease-in-out infinite}
+.kuis h3{margin:0 0 4px;color:var(--navy)}
+.pilihan{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:18px}
+.pilihan button{padding:14px;border-radius:14px;border:2px solid var(--garis);background:#fff;font:inherit;font-weight:700;cursor:pointer;transition:.2s}
+.pilihan button:hover{border-color:var(--navy-2);background:#eef4fb}
+.pilihan button.benar{background:#dcfce7;border-color:#16a34a;color:#14532d}
+.pilihan button.salah{background:#fee2e2;border-color:#dc2626;color:#7f1d1d}
+.umpan{min-height:48px;margin-top:14px;font-weight:600;color:var(--abu)}
+
+/* ---------- jadwal ---------- */
+.dua-kolom{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
+.kartu{background:#fff;border:1px solid var(--garis);border-radius:var(--radius);padding:22px}
+.kartu h3{margin:0 0 6px;color:var(--navy)}
+.hari{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:14px 0}
+.hari div{text-align:center;font-size:.78rem;font-weight:700;color:var(--abu-2)}
+.hari select{width:100%;padding:8px 2px;border-radius:10px;border:1px solid var(--garis);font:inherit;font-size:.78rem;background:#fff}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.82rem;color:var(--abu)}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--c)}
+.hari-ini{display:flex;gap:14px;align-items:center;background:linear-gradient(120deg,#ecfdf5,#eff6ff);border:1px solid #bbf7d0;border-radius:16px;padding:16px;margin-top:6px}
+.hari-ini .em{font-size:2.2rem}
+.hari-ini b{color:var(--navy);font-size:1.05rem;display:block}
+
+/* ---------- form ---------- */
+form .baris{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:block;font-weight:700;font-size:.88rem;margin:10px 0 6px;color:var(--teks)}
+input,select,textarea{width:100%;padding:11px 13px;border:1px solid #cbd5e1;border-radius:12px;font:inherit;background:#fff;color:var(--teks)}
+textarea{min-height:110px;resize:vertical}
+input:focus,select:focus,textarea:focus{border-color:var(--navy-2);outline:3px solid #bfdbfe}
+.wajib{color:#dc2626}
+.hasil-lapor{display:none;margin-top:16px;background:#f0fdf4;border:1px solid #86efac;border-radius:14px;padding:16px}
+.hasil-lapor.tampil{display:block;animation:naik .5s ease}
+.hasil-lapor pre{white-space:pre-wrap;font-family:inherit;font-size:.86rem;background:#fff;border-radius:10px;padding:12px;border:1px dashed #86efac;margin:10px 0}
+.aksi{display:flex;gap:10px;flex-wrap:wrap}
+
+/* ---------- data ---------- */
+.metrik{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:22px}
+.metrik div{background:#fff;border:1px solid var(--garis);border-radius:var(--radius);padding:18px;text-align:center}
+.metrik b{display:block;font-size:1.9rem;color:var(--hijau);font-weight:800}
+.metrik small{color:var(--abu);font-weight:600}
+.batang{display:grid;gap:10px}
+.batang .b{display:grid;grid-template-columns:150px 1fr 54px;gap:10px;align-items:center;font-size:.86rem}
+.batang .jalur{height:12px;background:#f1f5f9;border-radius:999px;overflow:hidden}
+.batang .jalur i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--navy-2),var(--hijau));width:0;transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--garis)}
+th{background:#f1f5f9;color:var(--navy)}
+
+/* ---------- FAQ ---------- */
+details{background:#fff;border:1px solid var(--garis);border-radius:14px;padding:4px 18px;margin-bottom:10px}
+details summary{cursor:pointer;font-weight:700;padding:12px 0;color:var(--navy);list-style:none;display:flex;justify-content:space-between;gap:12px}
+details summary::after{content:"+";font-size:1.3rem;line-height:1;transition:transform .25s}
+details[open] summary::after{transform:rotate(45deg)}
+details p{margin:0 0 14px;color:var(--abu)}
+
+/* ---------- footer ---------- */
+footer{background:#072a4c;color:#c7d6e8;padding:48px 0 22px;font-size:.9rem}
+footer .grid{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:28px}
+footer h4{color:#fff;margin:0 0 10px}
+footer a{color:#e2ecf8}
+footer ul{list-style:none;padding:0;margin:0}footer li{margin:6px 0}
+.bawah{border-top:1px solid rgba(255,255,255,.15);margin-top:30px;padding-top:16px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:.8rem}
+.ke-atas{position:fixed;right:16px;bottom:16px;width:48px;height:48px;border-radius:50%;border:0;background:var(--navy);color:#fff;font-size:1.3rem;cursor:pointer;box-shadow:var(--bayang);opacity:0;pointer-events:none;transition:.3s;z-index:40}
+.ke-atas.tampil{opacity:1;pointer-events:auto}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:#0f172a;color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;z-index:60;transition:transform .35s;max-width:calc(100% - 32px)}
+.toast.tampil{transform:translateX(-50%) translateY(0)}
+
+/* ---------- responsif ---------- */
+@media (max-width:1024px){
+  .hero .wadah{grid-template-columns:1fr;padding:48px 0 56px}
+  footer .grid{grid-template-columns:1fr 1fr}
+}
+@media (max-width:900px){
+  .hamburger{display:block}
+  nav.menu{position:fixed;inset:74px 0 auto 0;background:#fff;border-bottom:1px solid var(--garis);box-shadow:0 20px 30px -20px rgba(0,0,0,.3);
+           max-height:0;overflow:hidden;transition:max-height .35s ease}
+  nav.menu.buka{max-height:80vh;overflow:auto}
+  nav.menu ul{flex-direction:column;padding:10px 16px 18px}
+  nav.menu a{padding:12px}
+  .dua-kolom{grid-template-columns:1fr}
+}
+@media (max-width:600px){
+  section{padding:52px 0}
+  .bilah .info span.panjang{display:none}
+  .merek small{display:none}
+  .cepat{grid-template-columns:1fr 1fr}
+  .angka{gap:18px}.angka div b{font-size:1.4rem}
+  form .baris{grid-template-columns:1fr}
+  .batang .b{grid-template-columns:110px 1fr 46px;font-size:.8rem}
+  .hari{grid-template-columns:repeat(2,1fr)}
+  .hari div{text-align:left}
+  .layar-ai{height:82vh}
+  footer .grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<a class="lewati" href="#konten">Lewati ke konten utama</a>
+
+<div class="bilah" role="region" aria-label="Informasi situs">
+  <div class="wadah">
+    <div class="info"><span class="bendera" aria-hidden="true"></span><span>Prototipe layanan publik <span class="panjang">· hasil penelitian skripsi, bukan situs resmi pemerintah</span></span></div>
+    <div class="akses" role="group" aria-label="Pengaturan tampilan">
+      <button type="button" id="hurufKecil" aria-label="Perkecil huruf">A−</button>
+      <button type="button" id="hurufNormal" aria-label="Ukuran huruf normal">A</button>
+      <button type="button" id="hurufBesar" aria-label="Perbesar huruf">A+</button>
+      <button type="button" id="kontras" aria-pressed="false" aria-label="Kontras tinggi">◐</button>
+    </div>
+  </div>
+</div>
+
+<header class="kepala">
+  <div class="wadah">
+    <a class="merek" href="#beranda" aria-label="SIPILAH beranda">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f4c88"/><stop offset="1" stop-color="#0b3d6e"/></linearGradient></defs>
+        <path d="M32 3 58 12v20c0 15-11 25-26 29C17 57 6 47 6 32V12z" fill="url(#g)"/>
+        <path d="M32 3 58 12v20c0 15-11 25-26 29C17 57 6 47 6 32V12z" fill="none" stroke="#f2b705" stroke-width="2.5"/>
+        <path d="M32 15c9 6 13 13 9 22-3 6-9 8-9 8s-6-2-9-8c-4-9 0-16 9-22z" fill="#22c55e"/>
+        <path d="M32 21v22" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M32 31l-5-4M32 36l5-4" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <span><b>SIPILAH</b><small>Sistem Informasi Pilah Sampah Rumah Tangga</small></span>
+    </a>
+    <button class="hamburger" id="hamburger" aria-label="Buka menu" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
+    <nav class="menu" id="menu" aria-label="Menu utama">
+      <ul>
+        <li><a href="#beranda">Beranda</a></li>
+        <li><a href="#layanan">Layanan</a></li>
+        <li><a href="#panduan">Panduan</a></li>
+        <li><a href="#jadwal">Jadwal</a></li>
+        <li><a href="#lapor">Lapor</a></li>
+        <li><a href="#data">Data</a></li>
+        <li><a href="#faq">FAQ</a></li>
+        <li><a class="tombol-menu" href="#deteksi">🔍 Deteksi AI</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="konten">
+<!-- ================= HERO ================= -->
+<section class="hero" id="beranda" style="padding:0">
+  <div class="pola" aria-hidden="true"></div>
+  <div class="wadah">
+    <div style="animation:naik .8s ease both">
+      <span class="lencana"><i></i> Layanan aktif 24 jam · Berbasis AI YOLOv11</span>
+      <h1>Pilah sampah rumah tangga jadi <span>lebih mudah</span> dan tepat</h1>
+      <p class="lead">SIPILAH membantu warga mengenali jenis sampah dari foto, mengetahui cara memilahnya,
+        menyusun jadwal pilah di rumah, dan menyampaikan laporan persampahan di lingkungan.</p>
+      <div class="cta">
+        <a class="btn btn-emas" href="#deteksi">📷 Deteksi sampah sekarang</a>
+        <a class="btn btn-garis" href="#panduan">📘 Lihat panduan pilah</a>
+      </div>
+      <div class="angka">
+        <div><b data-hitung="9">0</b><small>jenis sampah dikenali</small></div>
+        <div><b data-hitung="89.8" data-desimal="1" data-akhiran="%">0</b><small>mAP@0,5 pada data uji</small></div>
+        <div><b data-hitung="4096" data-ribuan="1">0</b><small>citra data pelatihan</small></div>
+      </div>
+    </div>
+    <div class="panel-hero">
+      <h2>Layanan cepat</h2>
+      <p>Pilih layanan yang Anda butuhkan</p>
+      <div class="cepat">
+        <a href="#deteksi"><span>🔍</span>Deteksi AI<small>Kenali jenis sampah dari foto</small></a>
+        <a href="#panduan"><span>♻️</span>Panduan pilah<small>Organik, daur ulang, residu</small></a>
+        <a href="#jadwal"><span>📅</span>Jadwal pilah<small>Atur jadwal di rumah</small></a>
+        <a href="#lapor"><span>📢</span>Lapor<small>Sampaikan keluhan lingkungan</small></a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="pengumuman" role="note">
+  <div class="wadah"><b>INFO</b><span>Fitur Deteksi AI kini bisa dipakai langsung dari kamera HP. Ambil foto sampah, hasilnya muncul dalam hitungan detik.</span></div>
+</div>
+
+<!-- ================= LAYANAN ================= -->
+<section class="putih" id="layanan">
+  <div class="wadah">
+    <div class="kepala-bagian muncul">
+      <span class="sub">Layanan</span>
+      <h2>Apa yang bisa Anda lakukan di SIPILAH?</h2>
+      <p>Semua layanan gratis dan dapat diakses dari HP, tablet, maupun komputer tanpa perlu membuat akun.</p>
+    </div>
+    <div class="grid-layanan">
+      <a class="layanan muncul" href="#deteksi"><div class="ik">🔍</div><h3>Deteksi Jenis Sampah</h3><p>Unggah atau foto sampah, AI menandai setiap benda dan menyebutkan jenisnya.</p><span class="lanjut">Gunakan layanan →</span></a>
+      <a class="layanan muncul" href="#panduan"><div class="ik">📘</div><h3>Panduan Pemilahan</h3><p>Penjelasan 9 jenis sampah rumah tangga beserta cara menanganinya.</p><span class="lanjut">Baca panduan →</span></a>
+      <a class="layanan muncul" href="#kuis"><div class="ik">🎯</div><h3>Kuis Pilah Sampah</h3><p>Uji pemahaman Anda secara interaktif. Cocok untuk edukasi keluarga dan sekolah.</p><span class="lanjut">Mulai kuis →</span></a>
+      <a class="layanan muncul" href="#jadwal"><div class="ik">📅</div><h3>Jadwal Pilah Rumah</h3><p>Susun jadwal pengumpulan sampah organik dan anorganik untuk rumah Anda.</p><span class="lanjut">Atur jadwal →</span></a>
+      <a class="layanan muncul" href="#bank"><div class="ik">🏦</div><h3>Bank Sampah</h3><p>Langkah menabung sampah dan pencarian bank sampah terdekat dari lokasi Anda.</p><span class="lanjut">Cari bank sampah →</span></a>
+      <a class="layanan muncul" href="#lapor"><div class="ik">📢</div><h3>Lapor &amp; Aspirasi</h3><p>Susun laporan tumpukan sampah atau pembakaran sampah, lalu kirim lewat WhatsApp.</p><span class="lanjut">Buat laporan →</span></a>
+    </div>
+  </div>
+</section>
+
+<!-- ================= DETEKSI ================= -->
+<section id="deteksi">
+  <div class="wadah">
+    <div class="kepala-bagian muncul">
+      <span class="sub">Layanan Utama</span>
+      <h2>Deteksi jenis sampah dengan AI</h2>
+      <p>Model YOLOv11 mengenali 9 jenis sampah rumah tangga: cangkang telur, botol &amp; stoples kaca, gelas plastik/kertas,
+        kantong plastik, botol plastik, alat makan plastik, botol deterjen, wadah makanan plastik, dan sedotan.</p>
+    </div>
+    <ol class="langkah muncul">
+      <li><b>Buka aplikasi</b><span>Tekan tombol di bawah untuk memuat aplikasi deteksi.</span></li>
+      <li><b>Pilih foto</b><span>Unggah foto, gunakan kamera HP, atau coba contoh.</span></li>
+      <li><b>Lihat hasil</b><span>Jenis, jumlah, keyakinan AI, dan tips memilah.</span></li>
+    </ol>
+    <div class="bingkai-ai muncul">
+      <div class="atas">
+        <div class="titik3" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="alamat">ecosort-sampah.streamlit.app</div>
+        <a class="btn btn-putih" style="padding:7px 12px;font-size:.82rem" href="https://ecosort-sampah.streamlit.app" target="_blank" rel="noopener">Buka di tab baru ↗</a>
+      </div>
+      <div class="layar-ai" id="layarAI">
+        <div class="sampul" id="sampulAI">
+          <div>
+            <div class="ikon-besar" aria-hidden="true">♻️</div>
+            <h3>Aplikasi EcoSort AI</h3>
+            <p>Aplikasi dimuat saat dibutuhkan agar halaman tetap ringan. Jika aplikasi sedang “tidur”, tunggu sekitar 1 menit.</p>
+            <button class="btn btn-hijau" id="muatAI" type="button">▶ Muat aplikasi deteksi</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="catatan">Catatan: hasil deteksi bersifat bantuan. Untuk kamera di dalam halaman ini, izinkan akses kamera saat diminta browser,
+      atau gunakan “Buka di tab baru” bila kamera tidak muncul.</p>
+  </div>
+</section>
+
+<!-- ================= PANDUAN ================= -->
+<section class="putih" id="panduan">
+  <div class="wadah">
+    <div class="kepala-bagian muncul">
+      <span class="sub">Edukasi</span>
+      <h2>Panduan pemilahan 9 jenis sampah</h2>
+      <p>Pisahkan sampah sejak dari rumah: organik untuk kompos, anorganik bersih untuk bank sampah, dan sisanya sebagai residu.</p>
+    </div>
+    <div class="tab-pilah" role="tablist" aria-label="Kategori sampah">
+      <button role="tab" aria-selected="true" data-kat="semua">Semua</button>
+      <button role="tab" aria-selected="false" data-kat="organik">🌱 Organik</button>
+      <button role="tab" aria-selected="false" data-kat="daur">♻️ Bisa didaur ulang</button>
+      <button role="tab" aria-selected="false" data-kat="residu">🚫 Sulit didaur ulang</button>
+    </div>
+    <div class="grid-pilah" id="gridPilah" role="tabpanel"></div>
+  </div>
+</section>
+
+<!-- ================= KUIS ================= -->
+<section id="kuis">
+  <div class="wadah">
+    <div class="kepala-bagian muncul" style="margin-inline:auto;text-align:center">
+      <span class="sub">Kuis Interaktif</span>
+      <h2>Sampah ini masuk ke mana?</h2>
+      <p>Jawab 9 pertanyaan singkat dan lihat skor Anda.</p>
+    </div>
+    <div class="kuis muncul" id="kuisKotak" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ================= JADWAL & BANK ================= -->
+<section class="putih" id="jadwal">
+  <div class="wadah">
+    <div class="kepala-bagian muncul">
+      <span class="sub">Perencanaan</span>
+      <h2>Jadwal pilah rumah &amp; bank sampah</h2>
+      <p>Atur sendiri jadwal pengumpulan di rumah Anda. Jadwal disimpan di perangkat ini saja.</p>
+    </div>
+    <div class="dua-kolom">
+      <div class="kartu muncul">
+        <h3>📅 Jadwal pilah mingguan</h3>
+        <div class="legend"><span style="--c:#16a34a">Organik</span><span style="--c:#2563eb">Anorganik</span><span style="--c:#64748b">Residu</span><span style="--c:#e2e8f0">Libur</span></div>
+        <div class="hari" id="hariJadwal"></div>
+        <div class="hari-ini" id="hariIni" aria-live="polite"></div>
+        <div class="aksi" style="margin-top:14px">
+          <button class="btn btn-navy" type="button" id="simpanJadwal">💾 Simpan jadwal</button>
+          <button class="btn btn-putih" type="button" id="resetJadwal">↺ Jadwal awal</button>
+        </div>
+      </div>
+      <div class="kartu muncul" id="bank">
+        <h3>🏦 Menabung di bank sampah</h3>
+        <ol style="padding-left:20px;color:var(--abu);margin:10px 0 16px">
+          <li>Pilah sampah anorganik (plastik, kaca, kertas) dalam keadaan <b>bersih dan kering</b>.</li>
+          <li>Datang ke bank sampah terdekat dan daftar sebagai nasabah.</li>
+          <li>Sampah ditimbang dan dicatat di buku tabungan sesuai jenisnya.</li>
+          <li>Tabungan dapat dicairkan sesuai ketentuan masing-masing bank sampah.</li>
+        </ol>
+        <a class="btn btn-hijau" href="https://www.google.com/maps/search/bank+sampah+terdekat" target="_blank" rel="noopener">📍 Cari bank sampah terdekat</a>
+        <p class="catatan">Pencarian membuka Google Maps berdasarkan lokasi Anda. Hubungi bank sampah untuk jam layanan dan jenis sampah yang diterima.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= LAPOR ================= -->
+<section id="lapor">
+  <div class="wadah">
+    <div class="kepala-bagian muncul">
+      <span class="sub">Partisipasi Warga</span>
+      <h2>Lapor &amp; aspirasi persampahan</h2>
+      <p>Isi formulir, lalu laporan tersusun rapi dan siap dikirim lewat WhatsApp ke pengurus RT/RW atau petugas kebersihan setempat.</p>
+    </div>
+    <div class="dua-kolom">
+      <form class="kartu muncul" id="formLapor" novalidate>
+        <div class="baris">
+          <div><label for="nama">Nama pelapor <span class="wajib">*</span></label><input id="nama" required autocomplete="name"></div>
+          <div><label for="kategori">Kategori <span class="wajib">*</span></label>
+            <select id="kategori" required>
+              <option value="">Pilih kategori</option><option>Tumpukan sampah liar</option><option>Sampah tidak diangkut</option>
+              <option>Pembakaran sampah</option><option>Saluran air tersumbat sampah</option><option>Usulan / aspirasi</option>
+            </select></div>
+        </div>
+        <label for="lokasi">Lokasi kejadian <span class="wajib">*</span></label>
+        <input id="lokasi" required placeholder="Contoh: Jl. Melati RT 03/RW 05, dekat pos ronda">
+        <label for="isi">Uraian laporan <span class="wajib">*</span></label>
+        <textarea id="isi" required placeholder="Jelaskan apa yang terjadi, sejak kapan, dan dampaknya"></textarea>
+        <div class="aksi" style="margin-top:14px"><button class="btn btn-navy" type="submit">📝 Susun laporan</button></div>
+        <p class="catatan" id="pesanForm" role="alert"></p>
+      </form>
+      <div class="kartu muncul">
+        <h3>📋 Laporan Anda</h3>
+        <p style="color:var(--abu);margin:0">Laporan akan muncul di sini setelah formulir diisi. Data tidak dikirim ke server mana pun.</p>
+        <div class="hasil-lapor" id="hasilLapor">
+          <b>Nomor tiket: <span id="tiket"></span></b>
+          <pre id="teksLapor"></pre>
+          <div class="aksi">
+            <a class="btn btn-hijau" id="kirimWA" target="_blank" rel="noopener" href="#">💬 Kirim via WhatsApp</a>
+            <button class="btn btn-putih" type="button" id="salinLapor">📄 Salin teks</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= DATA ================= -->
+<section class="putih" id="data">
+  <div class="wadah">
+    <div class="kepala-bagian muncul">
+      <span class="sub">Transparansi</span>
+      <h2>Data kinerja model AI</h2>
+      <p>Angka berikut berasal dari pengujian model terbaik (skenario S4: YOLO11s + augmentasi) pada 641 citra uji yang tidak dipakai saat pelatihan.</p>
+    </div>
+    <div class="metrik muncul">
+      <div><b>89,8%</b><small>mAP@0,5</small></div>
+      <div><b>73,8%</b><small>mAP@0,5:0,95</small></div>
+      <div><b>86,8%</b><small>Precision</small></div>
+      <div><b>84,9%</b><small>Recall</small></div>
+      <div><b>85,8%</b><small>F1-score</small></div>
+    </div>
+    <div class="dua-kolom">
+      <div class="kartu muncul">
+        <h3>Pembagian data (group split)</h3>
+        <div class="batang" id="batangData">
+          <div class="b"><span>Pelatihan</span><div class="jalur"><i data-w="68.5"></i></div><b>2.807</b></div>
+          <div class="b"><span>Validasi</span><div class="jalur"><i data-w="15.8"></i></div><b>648</b></div>
+          <div class="b"><span>Uji</span><div class="jalur"><i data-w="15.6"></i></div><b>641</b></div>
+        </div>
+        <p class="catatan">Total 4.096 citra, 9 kelas. Citra yang mirip dikelompokkan agar tidak bocor ke data uji.</p>
+      </div>
+      <div class="kartu muncul">
+        <h3>Sumber &amp; metode</h3>
+        <table>
+          <tr><th>Dataset</th><td>Household Waste v1, Roboflow Universe (CC BY 4.0)</td></tr>
+          <tr><th>Model</th><td>YOLOv11s (Ultralytics) + augmentasi</td></tr>
+          <tr><th>Kerangka</th><td>CRISP-DM</td></tr>
+          <tr><th>Kode</th><td><a href="https://github.com/indrisalp/ecosort-ai-deteksi-sampah" target="_blank" rel="noopener">GitHub EcoSort AI</a></td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FAQ ================= -->
+<section id="faq">
+  <div class="wadah" style="max-width:860px">
+    <div class="kepala-bagian muncul"><span class="sub">Bantuan</span><h2>Pertanyaan yang sering diajukan</h2></div>
+    <details class="muncul"><summary>Apakah layanan ini berbayar atau perlu mendaftar?</summary><p>Tidak. Semua layanan gratis dan dapat langsung dipakai tanpa akun.</p></details>
+    <details class="muncul"><summary>Apakah foto saya disimpan?</summary><p>Foto hanya diproses untuk deteksi saat itu dan tidak disimpan oleh SIPILAH. Hindari memotret wajah orang atau data pribadi.</p></details>
+    <details class="muncul"><summary>Mengapa hasil deteksi kadang salah?</summary><p>Model hanya mengenali 9 jenis sampah dan bisa keliru pada benda yang mirip, misalnya gelas dengan wadah makanan atau botol kaca dengan botol plastik. Foto dengan cahaya cukup dan jarak dekat memberi hasil lebih baik.</p></details>
+    <details class="muncul"><summary>Ke mana laporan saya dikirim?</summary><p>SIPILAH tidak mengirim laporan ke server. Laporan disusun di perangkat Anda lalu Anda kirim sendiri lewat WhatsApp kepada pengurus lingkungan atau petugas yang Anda pilih.</p></details>
+    <details class="muncul"><summary>Apakah ini situs resmi pemerintah?</summary><p>Bukan. SIPILAH adalah prototipe layanan publik hasil penelitian skripsi di Universitas Bhayangkara Jakarta Raya.</p></details>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wadah">
+    <div class="grid">
+      <div>
+        <h4>SIPILAH</h4>
+        <p>Sistem Informasi Pilah Sampah Rumah Tangga. Prototipe layanan publik untuk penelitian
+          “Deteksi dan Klasifikasi Jenis Sampah Rumah Tangga Menggunakan YOLOv11”.</p>
+      </div>
+      <div>
+        <h4>Tautan</h4>
+        <ul><li><a href="#deteksi">Deteksi AI</a></li><li><a href="#panduan">Panduan pilah</a></li><li><a href="#lapor">Lapor</a></li><li><a href="#faq">FAQ</a></li></ul>
+      </div>
+      <div>
+        <h4>Pengembang</h4>
+        <ul><li>Indris Alpasela (202310715200)</li><li>Universitas Bhayangkara Jakarta Raya</li>
+          <li><a href="https://github.com/indrisalp/ecosort-ai-deteksi-sampah" target="_blank" rel="noopener">Kode sumber</a></li></ul>
+      </div>
+    </div>
+    <div class="bawah"><span>© 2026 SIPILAH · Prototipe penelitian, bukan situs resmi pemerintah.</span>
+      <span>Dataset: Household Waste v1 (Roboflow, CC BY 4.0)</span></div>
+  </div>
+</footer>
+
+<button class="ke-atas" id="keAtas" aria-label="Kembali ke atas">↑</button>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const simpan = (k,v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} };
+  const ambil = (k,d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } };
+  const toast = t => { const el = $('#toast'); el.textContent = t; el.classList.add('tampil'); clearTimeout(el._t); el._t = setTimeout(()=>el.classList.remove('tampil'), 2600); };
+
+  /* ---- aksesibilitas ---- */
+  let fs = ambil('sipilah-fs', 16);
+  const setFs = v => { fs = Math.min(20, Math.max(14, v)); document.documentElement.style.setProperty('--fs', fs + 'px'); simpan('sipilah-fs', fs); };
+  setFs(fs);
+  $('#hurufKecil').onclick = () => setFs(fs - 1);
+  $('#hurufNormal').onclick = () => setFs(16);
+  $('#hurufBesar').onclick = () => setFs(fs + 1);
+  const setKontras = on => { document.documentElement.dataset.kontras = on ? 'tinggi' : ''; $('#kontras').setAttribute('aria-pressed', on); simpan('sipilah-kontras', on); };
+  setKontras(ambil('sipilah-kontras', false));
+  $('#kontras').onclick = () => setKontras($('#kontras').getAttribute('aria-pressed') !== 'true');
+
+  /* ---- menu HP ---- */
+  const hb = $('#hamburger'), menu = $('#menu');
+  hb.onclick = () => { const b = menu.classList.toggle('buka'); hb.setAttribute('aria-expanded', b); hb.setAttribute('aria-label', b ? 'Tutup menu' : 'Buka menu'); };
+  $$('#menu a').forEach(a => a.addEventListener('click', () => { menu.classList.remove('buka'); hb.setAttribute('aria-expanded', false); }));
+
+  /* ---- menu aktif & tombol ke atas ---- */
+  const bagian = $$('main section[id]');
+  const tautan = $$('#menu a');
+  window.addEventListener('scroll', () => {
+    $('#keAtas').classList.toggle('tampil', scrollY > 600);
+    let aktif = 'beranda';
+    bagian.forEach(s => { if (s.getBoundingClientRect().top < 140) aktif = s.id; });
+    tautan.forEach(a => a.classList.toggle('aktif', a.getAttribute('href') === '#' + aktif));
+  }, {passive:true});
+  $('#keAtas').onclick = () => scrollTo({top:0, behavior:'smooth'});
+
+  /* ---- animasi muncul & angka ---- */
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('tampil'); io.unobserve(e.target); } }), {threshold:.12});
+  $$('.muncul').forEach((el,i) => { el.style.transitionDelay = (i % 6) * 60 + 'ms'; io.observe(el); });
+  const fmt = (v, d, ribu) => ribu ? String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : v.toFixed(d).replace('.', ',');
+  $$('[data-hitung]').forEach(el => {
+    const target = +el.dataset.hitung, d = +(el.dataset.desimal || 0), ak = el.dataset.akhiran || '', rb = !!el.dataset.ribuan;
+    const t0 = performance.now(), dur = 1600;
+    const step = t => { const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3); el.textContent = fmt(target * e, d, rb) + ak; if (p < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
+  const ioB = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.querySelectorAll('i[data-w]').forEach(i => i.style.width = i.dataset.w + '%'); ioB.unobserve(e.target); } }), {threshold:.3});
+  ioB.observe($('#batangData'));
+
+  /* ---- deteksi AI (iframe dimuat saat diminta) ---- */
+  $('#muatAI').onclick = () => {
+    const f = document.createElement('iframe');
+    f.src = 'https://ecosort-sampah.streamlit.app/?embed=true';
+    f.title = 'Aplikasi EcoSort AI deteksi jenis sampah';
+    f.allow = 'camera; clipboard-write';
+    f.loading = 'lazy';
+    $('#layarAI').appendChild(f);
+    $('#sampulAI').remove();
+    toast('Memuat aplikasi deteksi…');
+  };
+
+  /* ---- data sampah ---- */
+  const SAMPAH = [
+    {n:'Cangkang telur', en:'egg shell', em:'🥚', kat:'organik', label:'Organik', w:'#16a34a', t:'Keringkan dan hancurkan, lalu jadikan kompos atau campuran media tanam.'},
+    {n:'Botol & stoples kaca', en:'glass bottle and jar', em:'🫙', kat:'daur', label:'Anorganik · Kaca', w:'#0891b2', t:'Bilas, lepas tutup, simpan terpisah agar tidak pecah, lalu setor ke bank sampah.'},
+    {n:'Gelas plastik / kertas', en:'plastic and paper cup', em:'🥤', kat:'daur', label:'Anorganik · Plastik/Kertas', w:'#f59e0b', t:'Bilas sisa minuman. Gelas plastik bisa didaur ulang; gelas kertas berlapis plastik lebih sulit.'},
+    {n:'Kantong plastik', en:'plastic bag', em:'🛍️', kat:'daur', label:'Anorganik · Plastik', w:'#e11d48', t:'Pakai ulang selama layak, kumpulkan dalam keadaan bersih dan kering.'},
+    {n:'Botol plastik', en:'plastic bottle', em:'🧴', kat:'daur', label:'Anorganik · Plastik', w:'#2563eb', t:'Kosongkan, bilas, gepengkan, dan pisahkan tutupnya.'},
+    {n:'Alat makan plastik', en:'plastic cutlery', em:'🍴', kat:'residu', label:'Sulit didaur ulang', w:'#7c3aed', t:'Bersihkan dan pakai ulang; kurangi alat makan sekali pakai.'},
+    {n:'Botol deterjen plastik', en:'plastic detergent bottle', em:'🧼', kat:'daur', label:'Anorganik · Plastik', w:'#db2777', t:'Bilas sisa deterjen sampai bersih; plastik tebal (HDPE) umumnya diterima bank sampah.'},
+    {n:'Wadah makanan plastik', en:'plastic food container', em:'🥡', kat:'daur', label:'Anorganik · Plastik', w:'#ea580c', t:'Buang sisa makanan, cuci, keringkan, lalu kumpulkan bersama plastik lain.'},
+    {n:'Sedotan plastik', en:'plastic straw', em:'🥢', kat:'residu', label:'Sulit didaur ulang', w:'#475569', t:'Terlalu kecil untuk didaur ulang. Kurangi pemakaian dan ganti sedotan pakai ulang.'},
+  ];
+  const isiPilah = kat => {
+    $('#gridPilah').innerHTML = SAMPAH.filter(s => kat === 'semua' || s.kat === kat).map((s,i) =>
+      `<article class="pilah" style="--w:${s.w};animation-delay:${i*50}ms"><div class="atas"><div class="em" aria-hidden="true">${s.em}</div><div><h3>${s.n}</h3><small>${s.en}</small></div></div><span class="tag">${s.label}</span><p>💡 ${s.t}</p></article>`).join('');
+  };
+  isiPilah('semua');
+  $$('.tab-pilah button').forEach(b => b.onclick = () => { $$('.tab-pilah button').forEach(x => x.setAttribute('aria-selected', x === b)); isiPilah(b.dataset.kat); });
+
+  /* ---- kuis ---- */
+  const OPSI = [['organik','🌱 Organik / kompos'],['daur','♻️ Bisa didaur ulang'],['residu','🚫 Sulit didaur ulang']];
+  let urutan, no, skor;
+  const mulaiKuis = () => { urutan = [...SAMPAH].sort(() => Math.random() - .5); no = 0; skor = 0; tampilSoal(); };
+  const tampilSoal = () => {
+    const k = $('#kuisKotak');
+    if (no >= urutan.length) {
+      const bintang = skor >= 8 ? '🏆' : skor >= 5 ? '👏' : '💪';
+      k.innerHTML = `<div class="progres"><i style="width:100%"></i></div><div class="benda">${bintang}</div><h3>Skor Anda: ${skor} dari ${urutan.length}</h3>
+        <p style="color:var(--abu)">${skor >= 8 ? 'Luar biasa! Anda sudah siap memilah sampah di rumah.' : 'Baca kembali panduan pilah, lalu coba lagi.'}</p>
+        <div class="aksi" style="justify-content:center;margin-top:12px"><button class="btn btn-navy" id="ulangKuis">↺ Ulangi kuis</button><a class="btn btn-putih" href="#panduan">📘 Panduan</a></div>`;
+      $('#ulangKuis').onclick = mulaiKuis; return;
+    }
+    const s = urutan[no];
+    k.innerHTML = `<div class="progres"><i style="width:${no / urutan.length * 100}%"></i></div>
+      <small style="color:var(--abu-2);font-weight:700">Pertanyaan ${no + 1} dari ${urutan.length} · Skor ${skor}</small>
+      <div class="benda" aria-hidden="true">${s.em}</div><h3>${s.n}</h3><p style="color:var(--abu);margin:0">Termasuk kategori apa?</p>
+      <div class="pilihan">${OPSI.map(([v,l]) => `<button type="button" data-v="${v}">${l}</button>`).join('')}</div><div class="umpan" id="umpan"></div>`;
+    $$('.pilihan button').forEach(b => b.onclick = () => {
+      const benar = b.dataset.v === s.kat;
+      if (benar) skor++;
+      $$('.pilihan button').forEach(x => { x.disabled = true; if (x.dataset.v === s.kat) x.classList.add('benar'); });
+      if (!benar) b.classList.add('salah');
+      $('#umpan').innerHTML = (benar ? '✅ Tepat! ' : '❌ Kurang tepat. ') + s.t;
+      setTimeout(() => { no++; tampilSoal(); }, 2300);
+    });
+  };
+  mulaiKuis();
+
+  /* ---- jadwal ---- */
+  const HARI = ['Sen','Sel','Rab','Kam','Jum','Sab','Min'];
+  const JENIS = {organik:['Organik','🌱','#16a34a'], anorganik:['Anorganik','♻️','#2563eb'], residu:['Residu','🚫','#64748b'], libur:['Libur','😌','#94a3b8']};
+  const AWAL = ['organik','anorganik','organik','anorganik','organik','residu','libur'];
+  let jadwal = ambil('sipilah-jadwal', AWAL);
+  const gambarJadwal = () => {
+    $('#hariJadwal').innerHTML = HARI.map((h,i) => `<div><label for="h${i}" style="margin:0 0 4px;font-size:.78rem">${h}</label>
+      <select id="h${i}" style="border-left:5px solid ${JENIS[jadwal[i]][2]}">${Object.entries(JENIS).map(([k,v]) => `<option value="${k}" ${k === jadwal[i] ? 'selected' : ''}>${v[1]} ${v[0]}</option>`).join('')}</select></div>`).join('');
+    $$('#hariJadwal select').forEach((s,i) => s.onchange = () => { jadwal[i] = s.value; gambarJadwal(); });
+    const idx = (new Date().getDay() + 6) % 7, j = JENIS[jadwal[idx]];
+    const namaHari = ['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'][idx];
+    $('#hariIni').innerHTML = `<div class="em" aria-hidden="true">${j[1]}</div><div><small style="color:var(--abu-2);font-weight:700">HARI INI · ${namaHari.toUpperCase()}</small><b>${jadwal[idx] === 'libur' ? 'Tidak ada pengumpulan' : 'Kumpulkan sampah ' + j[0].toLowerCase()}</b></div>`;
+  };
+  gambarJadwal();
+  $('#simpanJadwal').onclick = () => { simpan('sipilah-jadwal', jadwal); toast('✅ Jadwal tersimpan di perangkat ini'); };
+  $('#resetJadwal').onclick = () => { jadwal = [...AWAL]; gambarJadwal(); simpan('sipilah-jadwal', jadwal); toast('Jadwal dikembalikan ke awal'); };
+
+  /* ---- lapor ---- */
+  $('#formLapor').addEventListener('submit', e => {
+    e.preventDefault();
+    const f = ['nama','kategori','lokasi','isi'].map(id => $('#' + id));
+    const kosong = f.filter(x => !x.value.trim());
+    f.forEach(x => x.style.borderColor = x.value.trim() ? '' : '#dc2626');
+    if (kosong.length) { $('#pesanForm').textContent = '⚠️ Mohon lengkapi kolom yang bertanda *.'; kosong[0].focus(); return; }
+    $('#pesanForm').textContent = '';
+    const d = new Date(), pad = n => String(n).padStart(2,'0');
+    const tiket = `SPL-${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${Math.random().toString(36).slice(2,6).toUpperCase()}`;
+    const teks = `*LAPORAN PERSAMPAHAN (SIPILAH)*\nNo. tiket: ${tiket}\nTanggal: ${d.toLocaleString('id-ID')}\nPelapor: ${f[0].value.trim()}\nKategori: ${f[1].value}\nLokasi: ${f[2].value.trim()}\n\nUraian:\n${f[3].value.trim()}`;
+    $('#tiket').textContent = tiket; $('#teksLapor').textContent = teks;
+    $('#kirimWA').href = 'https://wa.me/?text=' + encodeURIComponent(teks);
+    $('#hasilLapor').classList.add('tampil');
+    if (innerWidth < 900) $('#hasilLapor').scrollIntoView({behavior:'smooth', block:'center'});
+    toast('📝 Laporan tersusun, siap dikirim');
+  });
+  $('#salinLapor').onclick = async () => {
+    try { await navigator.clipboard.writeText($('#teksLapor').textContent); toast('📄 Teks laporan disalin'); }
+    catch(e) { toast('Salin manual: tekan lama pada teks laporan'); }
+  };
+})();
+</script>
+</body>
+</html>
